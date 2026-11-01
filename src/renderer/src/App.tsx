@@ -6,9 +6,11 @@ import { TimeGrid } from './components/TimeGrid'
 import { EventEditor } from './components/EventEditor'
 import { QuickAdd } from './components/QuickAdd'
 import { SettingsPanel } from './components/SettingsPanel'
+import { TodoEditor } from './components/TodoEditor'
+import { WelcomeGuide } from './components/WelcomeGuide'
 import { Icon } from './components/Icon'
 import { colorOf } from '../../shared/defaults'
-import type { ViewMode } from '../../shared/types'
+import type { CalendarEvent, ViewMode } from '../../shared/types'
 import {
   durationLabel,
   endOfDay,
@@ -21,6 +23,7 @@ import {
   weekDays
 } from './lib/date'
 import { expandRecurring } from './lib/recur'
+import { todosAsEvents } from './lib/todo'
 
 const VIEWS: Array<{ key: ViewMode; label: string }> = [
   { key: 'month', label: '月' },
@@ -57,6 +60,11 @@ export default function App(): React.ReactElement {
   const toggleTodo = useApp((s) => s.toggleTodo)
   const deleteTodo = useApp((s) => s.deleteTodo)
   const updateTodo = useApp((s) => s.updateTodo)
+  const editingTodo = useApp((s) => s.editingTodo)
+  const openTodoEditor = useApp((s) => s.openTodoEditor)
+  const closeTodoEditor = useApp((s) => s.closeTodoEditor)
+  const saveTodoDraft = useApp((s) => s.saveTodoDraft)
+  const patchSettings = useApp((s) => s.patchSettings)
 
   useEffect(() => {
     void init()
@@ -115,6 +123,12 @@ export default function App(): React.ReactElement {
     setView('day')
   }
 
+  /** 待办的截止日映射成全天事件，和真实事件一起参与渲染 */
+  const todoEvents = useMemo(() => todosAsEvents(todos), [todos])
+
+  /** 未展开的原始集合：侧栏自己按需展开重复事件 */
+  const rawEvents = useMemo(() => [...events, ...todoEvents], [events, todoEvents])
+
   /** 当前视图的可见时间范围，用于展开重复事件 */
   const viewEvents = useMemo(() => {
     let from: Date
@@ -131,13 +145,29 @@ export default function App(): React.ReactElement {
       from = startOfDay(cursor)
       to = endOfDay(cursor)
     }
-    return expandRecurring(events, from, to)
-  }, [events, view, cursor, settings.weekStartsOn])
+    return expandRecurring(rawEvents, from, to)
+  }, [rawEvents, view, cursor, settings.weekStartsOn])
+
+  /** 点开某条：待办映射出来的事件要回到待办编辑，不能进事件编辑 */
+  const handleEdit = (ev: CalendarEvent): void => {
+    if (ev.todoId) {
+      openTodoEditor(ev.todoId)
+      return
+    }
+    openEdit(ev)
+  }
 
   const dayEvents = useMemo(
     () => (view === 'day' ? eventsOnDay(viewEvents, cursor) : []),
     [view, viewEvents, cursor]
   )
+
+  // 空日历 + 没看过引导 → 弹一次；老用户升级时迁移里已标记为看过
+  const showGuide = ready && !settings.onboarded && events.length === 0 && todos.length === 0
+
+  const dismissGuide = (): void => {
+    void patchSettings({ onboarded: true })
+  }
 
   if (!ready) {
     return <div style={{ display: 'grid', placeItems: 'center', height: '100vh', color: '#8b93a1' }}>加载中…</div>
@@ -146,13 +176,13 @@ export default function App(): React.ReactElement {
   return (
     <div className="app-shell">
       <Sidebar
-        events={events}
+        events={rawEvents}
         todos={todos}
         cursor={cursor}
         weekStartsOn={settings.weekStartsOn}
         hour24={settings.hour24}
         onJump={openDay}
-        onEdit={openEdit}
+        onEdit={handleEdit}
         onNew={() => openNew()}
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleWidget={() => void window.api.toggleWidget()}
@@ -212,7 +242,7 @@ export default function App(): React.ReactElement {
               weekStartsOn={settings.weekStartsOn}
               hour24={settings.hour24}
               onNew={openNew}
-              onEdit={openEdit}
+              onEdit={handleEdit}
               onOpenDay={openDay}
             />
           )}
@@ -223,7 +253,7 @@ export default function App(): React.ReactElement {
               days={weekDays(cursor, settings.weekStartsOn)}
               hour24={settings.hour24}
               onNew={openNew}
-              onEdit={openEdit}
+              onEdit={handleEdit}
               onOpenDay={openDay}
               onReschedule={(ev, s, e) => void rescheduleEvent(ev, s, e)}
             />
@@ -237,7 +267,7 @@ export default function App(): React.ReactElement {
                 hour24={settings.hour24}
                 bare
                 onNew={openNew}
-                onEdit={openEdit}
+                onEdit={handleEdit}
                 onOpenDay={openDay}
                 onReschedule={(ev, s, e) => void rescheduleEvent(ev, s, e)}
               />
@@ -300,8 +330,32 @@ export default function App(): React.ReactElement {
           onClose={closeEditor}
         />
       )}
+      {editingTodo && (
+        <TodoEditor
+          todo={editingTodo}
+          onSave={saveTodoDraft}
+          onDelete={(id) => {
+            void deleteTodo(id)
+            closeTodoEditor()
+          }}
+          onClose={closeTodoEditor}
+        />
+      )}
       {quickAddOpen && <QuickAdd />}
       {settingsOpen && <SettingsPanel />}
+      {showGuide && (
+        <WelcomeGuide
+          onDismiss={dismissGuide}
+          onNewEvent={() => {
+            dismissGuide()
+            openNew()
+          }}
+          onOpenSettings={() => {
+            dismissGuide()
+            setSettingsOpen(true)
+          }}
+        />
+      )}
       {toast && <div className="toast">{toast}</div>}
     </div>
   )

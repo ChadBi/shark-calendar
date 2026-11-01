@@ -20,6 +20,9 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderEnabled: true,
   reminderLeadMinutes: 10,
 
+  // 首次使用引导：老用户升级上来也不需要再看一遍（已有数据时不会弹）
+  onboarded: false,
+
   // 云同步默认关闭：没配置服务地址时开着只会不断报错
   syncEnabled: false,
   syncEndpoint: '',
@@ -33,8 +36,9 @@ export const DEFAULT_SETTINGS: Settings = {
  *     （已持久化的 true 不会被新的默认值覆盖，必须显式改写）
  * v3：新增待办列表（todos）、事件重复规则（rrule）、系统提醒设置
  *     老数据补空数组与默认值，不需要改已有字段
+ * v4：新增首次使用引导标记；老用户直接标记为已看过，不再打扰
  */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const EVENT_COLORS = [
   { key: 'blue', label: '蓝', dot: '#3b6ff5', bg: '#e8efff', fg: '#1e4bd8' },

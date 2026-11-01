@@ -41,6 +41,11 @@ export interface CalendarEvent {
    * 带这个字段的事件是渲染时展开出来的，不能单独改，改主事件。
    */
   recurringMasterId?: string
+  /**
+   * 由待办截止日映射出来的「伪事件」指向的待办 id。
+   * 这类事件只用于渲染，点击时打开待办编辑而不是事件编辑。
+   */
+  todoId?: string
 }
 
 /**
@@ -114,6 +119,10 @@ export interface Settings {
   reminderEnabled: boolean
   /** 提前多少分钟提醒 */
   reminderLeadMinutes: number
+
+  /* ---------------- 引导 ---------------- */
+  /** 首次使用引导是否已看过 */
+  onboarded: boolean
 
   /* ---------------- 云同步 ---------------- */
   syncEnabled: boolean
@@ -194,6 +203,30 @@ export interface SyncStatus {
   pending: number
 }
 
+/* ------------------------------------------------------------ 自动更新 */
+
+export type UpdateStatus =
+  | 'idle'
+  | 'dev'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'not-available'
+  | 'error'
+
+export interface UpdateState {
+  status: UpdateStatus
+  currentVersion: string
+  /** 新版本号（available / downloading / downloaded 时有） */
+  version?: string
+  /** 下载进度 0-100 */
+  percent?: number
+  message?: string
+  /** 上次检查时间 ISO */
+  checkedAt?: string
+}
+
 export interface AppApi {
   getData(): Promise<AppData>
   upsertEvent(input: Partial<CalendarEvent> & { title: string; start: string; end: string }): Promise<CalendarEvent>
@@ -231,6 +264,12 @@ export interface AppApi {
 
   /* 提醒 */
   testNotification(): Promise<boolean>
+
+  /* 自动更新 */
+  getUpdateState(): Promise<UpdateState>
+  checkForUpdates(): Promise<UpdateState>
+  installUpdate(): Promise<void>
+  onUpdateState(cb: (s: UpdateState) => void): () => void
 
   onDataChanged(cb: (data: AppData) => void): () => void
   onQuickAdd(cb: () => void): () => void

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppApi, AppData, CalendarEvent, Settings } from '../shared/types'
+import type { AppApi, AppData, CalendarEvent, Settings, UpdateState } from '../shared/types'
 
 const api: AppApi = {
   getData: () => ipcRenderer.invoke('data:get'),
@@ -32,6 +32,16 @@ const api: AppApi = {
   reorderTodos: (ids) => ipcRenderer.invoke('todos:reorder', ids),
 
   testNotification: () => ipcRenderer.invoke('reminders:test'),
+
+  getUpdateState: () => ipcRenderer.invoke('update:state'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+
+  onUpdateState: (cb: (s: UpdateState) => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, s: UpdateState): void => cb(s)
+    ipcRenderer.on('update:state', listener)
+    return () => ipcRenderer.removeListener('update:state', listener)
+  },
 
   onDataChanged: (cb: (data: AppData) => void) => {
     const listener = (_e: Electron.IpcRendererEvent, data: AppData): void => cb(data)

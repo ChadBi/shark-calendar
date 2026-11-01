@@ -69,7 +69,8 @@ console.log(`[dist] 输出目录：${outDir}`)
 
 const steps = [
   ['构建', 'npx electron-vite build'],
-  ['打包', 'npx electron-builder --win']
+  // --publish never：只生成安装包和 latest.yml，上传由人工在 GitHub 上完成
+  ['打包', 'npx electron-builder --win --publish never']
 ]
 
 for (const [label, cmd] of steps) {

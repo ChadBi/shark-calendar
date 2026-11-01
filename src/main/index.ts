@@ -18,6 +18,7 @@ import { getStatus as getSyncStatus, syncOnce } from './cloud-sync'
 import { saveSyncToken } from './credentials'
 import { startReminders, showTestNotification } from './reminders'
 import { restoreNormalLayer, sendToBottom } from './desktop-layer'
+import { checkForUpdates, getUpdateState, initUpdater, quitAndInstall } from './updater'
 import type {
   CalendarEvent,
   CalendarSource,
@@ -539,6 +540,12 @@ function registerIpc(): void {
 
   ipcMain.handle('reminders:test', () => showTestNotification())
 
+  /* ------------------------------------------------------------ 更新 */
+
+  ipcMain.handle('update:state', () => getUpdateState())
+  ipcMain.handle('update:check', () => checkForUpdates())
+  ipcMain.handle('update:install', () => quitAndInstall())
+
   // 从悬浮窗 / 通知点某条事件 → 打开主窗口并弹出该事件的编辑框
   ipcMain.handle('app:openEvent', (_e, id: string) => openEventById(id))
   ipcMain.handle('app:quit', () => quitApp())
@@ -588,6 +595,9 @@ if (!gotLock) {
 
     // 系统通知提醒：30 秒轮询一次，已提醒的实例落盘去重
     startReminders(store, { onOpenEvent: (id) => openEventById(id) })
+
+    // 自动更新：打包后才真正生效，开发模式直接跳过
+    initUpdater()
 
     // 贴桌面层：某些操作（切换虚拟桌面、显示桌面）会把窗口重新提上来，
     // 每 5 秒兜底压回最底层

@@ -65,6 +65,13 @@ export class Store {
         this.migratedFrom = this.migratedFrom ?? version
       }
 
+      if (version < 4) {
+        // v4：首次引导只对新装用户有意义。老用户已经会用，直接标记已看过，
+        // 否则升级上来突然弹一个「欢迎使用」会莫名其妙。
+        settings = { ...settings, onboarded: true }
+        this.migratedFrom = this.migratedFrom ?? version
+      }
+
       return {
         // 数据来自更新版本时不要把版本号降下来，否则未来 v3 的数据
         // 被旧版程序打开会被误标成 v2，回滚时又触发一次迁移

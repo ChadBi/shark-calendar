@@ -11,7 +11,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/平台-Windows_x64-3b6ff5?style=flat-square" alt="平台：Windows x64" />
-  <img src="https://img.shields.io/badge/版本-0.4.0-3b6ff5?style=flat-square" alt="源码版本：0.4.0" />
+  <img src="https://img.shields.io/badge/版本-0.5.0-3b6ff5?style=flat-square" alt="源码版本：0.5.0" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-12a97a?style=flat-square" alt="MIT 许可证" /></a>
 </p>
 
@@ -41,6 +41,7 @@
 | **🦈 托盘常驻** | 关闭窗口后默认留在托盘；支持开机自启和全局快捷键，随时唤起。 |
 | **🔗 日历订阅** | 通过 ICS 链接订阅 Google、Outlook、Apple 等日历，支持重复事件与手动刷新。 |
 | **☁️ 可选云同步** | 本地日程可在多台设备间同步，服务端自行部署；不开启也能正常使用本地功能。 |
+| **🔄 自动更新** | 启动后自动检查新版本并下载，设置页一键重启安装。 |
 
 ## 界面预览
 
@@ -193,7 +194,10 @@ npm run dev
 | `npm run dist:dir` | 生成可直接运行的 Windows 应用目录 |
 | `npm run dist` | 生成 Windows NSIS 安装包（自动清理输出目录，被占用时自动换目录） |
 
-当前打包输出为 `release-v9/`，由 `package.json` 中的 `build.directories.output` 配置。`npm run dist` 会先结束旧进程、清理输出目录；如果文件被占用删不掉，会自动把目录递增为 `release-v10` 并写回配置，不需要手动改。安装包通过 GitHub Releases 单独发布，依赖、构建产物、测试数据和本地凭据不纳入源码仓库。
+当前打包输出为 `release-v10/`，由 `package.json` 中的 `build.directories.output` 配置。`npm run dist` 会先结束旧进程、清理输出目录；如果文件被占用删不掉，会自动把目录编号加一（如 `release-v11`）并写回配置，不需要手动改。安装包通过 GitHub Releases 单独发布，依赖、构建产物、测试数据和本地凭据不纳入源码仓库。
+
+> [!IMPORTANT]
+> 发布新版本时，Release 附件必须同时上传三个文件：`SharkCalendar-Setup-x.y.z.exe`、对应的 `.blockmap` 和 `latest.yml`。只传 exe 会导致自动更新检查失败。
 
 <details>
 <summary><strong>项目结构</strong></summary>
@@ -282,11 +286,11 @@ python -m pip install Pillow
 | 本地重复事件 | 支持每天 / 每周 / 工作日 / 每月 / 每年；只能改整个系列，暂不支持只改或只删某一场 |
 | 系统通知提醒 | 支持，可在设置里选提前 5 / 10 / 15 / 30 分钟；全天事件暂不提醒 |
 | 拖拽调整事件时间 | 支持周视图与日视图；订阅事件和重复实例不可拖 |
-| 待办截止日 | 已支持填写并显示在侧栏；暂未映射到日历视图 |
+| 待办截止日 | 填了会作为全天事项进入日历，点击回到待办编辑；标记完成后从日历移除 |
 | 订阅事件编辑 | 只读，可忽略单次或复制为本地事件 |
 | 订阅展开范围 | 过去 60 天至未来 365 天，单源上限 3000 条实例 |
 | 云同步 | 客户端与服务端模板已提供，需要自行部署服务 |
-| 自动更新 | 暂未接入，新版本需手动下载安装 |
+| 自动更新 | 支持，基于 GitHub Releases；发布时需同时上传 `latest.yml` 与 `.blockmap` |
 | macOS / Linux | 未提供打包配置；后续跨端优先考虑鸿蒙（需独立实现） |
 
 ## 反馈与参与

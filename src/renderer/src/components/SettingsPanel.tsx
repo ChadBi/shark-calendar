@@ -1,8 +1,31 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import type { UpdateState } from '../../../shared/types'
 import { useApp } from '../store'
 import { Icon } from './Icon'
 import { SubscriptionPanel } from './SubscriptionPanel'
 import { SyncPanel } from './SyncPanel'
+
+function updateLabel(s: UpdateState | null): string {
+  if (!s) return '启动后会自动检查更新'
+  switch (s.status) {
+    case 'dev':
+      return '开发模式下不检查更新'
+    case 'checking':
+      return '正在检查…'
+    case 'available':
+      return `发现 ${s.version}，准备下载`
+    case 'downloading':
+      return `正在下载 ${s.version ?? ''} · ${s.percent ?? 0}%`
+    case 'downloaded':
+      return `${s.version} 已下载，重启后生效`
+    case 'not-available':
+      return '已是最新版本'
+    case 'error':
+      return `检查失败：${s.message ?? '未知错误'}`
+    default:
+      return '启动后会自动检查更新'
+  }
+}
 
 function Row({
   label,
@@ -32,6 +55,12 @@ export function SettingsPanel(): React.ReactElement {
   const settings = useApp((s) => s.settings)
   const patch = useApp((s) => s.patchSettings)
   const close = useApp((s) => s.setSettingsOpen)
+  const [update, setUpdate] = useState<UpdateState | null>(null)
+
+  useEffect(() => {
+    void window.api.getUpdateState().then(setUpdate)
+    return window.api.onUpdateState(setUpdate)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -195,6 +224,29 @@ export function SettingsPanel(): React.ReactElement {
           <SubscriptionPanel />
 
           <SyncPanel />
+
+          <div className="sidebar-title" style={{ padding: '10px 0 0' }}>
+            更新
+          </div>
+
+          <Row
+            label={`当前版本 ${update?.currentVersion ?? '—'}`}
+            desc={updateLabel(update)}
+          >
+            {update?.status === 'downloaded' ? (
+              <button className="btn primary" onClick={() => void window.api.installUpdate()}>
+                重启安装
+              </button>
+            ) : (
+              <button
+                className="btn"
+                disabled={update?.status === 'checking' || update?.status === 'downloading'}
+                onClick={() => void window.api.checkForUpdates()}
+              >
+                {update?.status === 'checking' ? '检查中…' : '检查更新'}
+              </button>
+            )}
+          </Row>
 
           <Row label="数据" desc="默认只存在本机；开启云同步后会发送到你自己的同步服务">
             <button className="btn" onClick={() => window.api.openDataFolder()}>

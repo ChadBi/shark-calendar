@@ -41,6 +41,8 @@ interface State {
   view: ViewMode
   cursor: Date
   editing: EditorDraft | null
+  /** 正在编辑的待办（从日历上点截止日进来） */
+  editingTodo: Todo | null
   settingsOpen: boolean
   quickAddOpen: boolean
   syncing: boolean
@@ -74,6 +76,13 @@ interface State {
   updateTodo: (id: string, patch: Partial<Todo>) => Promise<void>
   deleteTodo: (id: string) => Promise<void>
   reorderTodos: (ids: string[]) => Promise<void>
+
+  /* 待办编辑弹窗 */
+  openTodoEditor: (id: string) => void
+  closeTodoEditor: () => void
+  saveTodoDraft: (
+    patch: Partial<Pick<Todo, 'title' | 'done' | 'dueAt' | 'notes'>>
+  ) => Promise<void>
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -87,6 +96,7 @@ export const useApp = create<State>()((set, get) => ({
   view: 'month',
   cursor: new Date(),
   editing: null,
+  editingTodo: null,
   settingsOpen: false,
   quickAddOpen: false,
   syncing: false,
@@ -286,5 +296,20 @@ export const useApp = create<State>()((set, get) => ({
 
   reorderTodos: async (ids) => {
     await window.api.reorderTodos(ids)
+  },
+
+  openTodoEditor: (id) => {
+    const t = get().todos.find((x) => x.id === id)
+    if (t) set({ editingTodo: t })
+  },
+
+  closeTodoEditor: () => set({ editingTodo: null }),
+
+  saveTodoDraft: async (patch) => {
+    const t = get().editingTodo
+    if (!t) return
+    await window.api.updateTodo(t.id, patch)
+    set({ editingTodo: null })
+    get().showToast('待办已更新')
   }
 }))
