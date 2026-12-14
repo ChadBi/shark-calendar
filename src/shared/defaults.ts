@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS: Settings = {
   // 提醒默认开：日程软件不提醒等于靠人肉盯屏幕
   reminderEnabled: true,
   reminderLeadMinutes: 10,
+  // 应用内提醒卡默认开：系统通知容易被忽略，卡片能直接延后
+  snoozeEnabled: true,
 
   // 首次使用引导：老用户升级上来也不需要再看一遍（已有数据时不会弹）
   onboarded: false,
@@ -39,8 +41,10 @@ export const DEFAULT_SETTINGS: Settings = {
  * v4：新增首次使用引导标记；老用户直接标记为已看过，不再打扰
  * v5：新增多日历分类（工作 / 个人 / 家庭）与显隐状态；
  *     老事件不强行归类，保持「未分类」，只补默认分类列表
+ * v6：新增稍后提醒（snoozeQueue + Settings.snoozeEnabled）；
+ *     队列只存本机，老数据按空队列与默认开启兜底
  */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 /**
  * 默认分类。id 固定，避免每次启动重新随机生成导致显隐状态丢失。

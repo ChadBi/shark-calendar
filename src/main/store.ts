@@ -1,8 +1,17 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'fs'
-import type { AppData, CalendarCategory, CalendarEvent, CalendarSource, Settings, Todo } from '../shared/types'
+import type {
+  AppData,
+  CalendarCategory,
+  CalendarEvent,
+  CalendarSource,
+  Settings,
+  SnoozeEntry,
+  Todo
+} from '../shared/types'
 import { DEFAULT_SETTINGS, SCHEMA_VERSION, colorOf, defaultCategories } from '../shared/defaults'
+import { MAX_SNOOZE_COUNT } from './snooze'
 
 export { DEFAULT_SETTINGS, SCHEMA_VERSION }
 
@@ -15,6 +24,7 @@ function emptyData(): AppData {
     categories: defaultCategories(),
     todos: [],
     reminderLog: [],
+    snoozeQueue: [],
     settings: { ...DEFAULT_SETTINGS }
   }
 }
@@ -36,6 +46,30 @@ function normalizeCategories(input: unknown): CalendarCategory[] {
     })
   })
   return out.sort((a, b) => a.order - b.order)
+}
+
+/** 容错读取稍后提醒队列：字段不完整或时间非法的条目直接丢弃，同 key 以靠后的为准 */
+function normalizeSnoozeQueue(input: unknown): SnoozeEntry[] {
+  if (!Array.isArray(input)) return []
+  const seen = new Set<string>()
+  const out: SnoozeEntry[] = []
+  for (const raw of input) {
+    if (!raw || typeof raw !== 'object') continue
+    const q = raw as Partial<SnoozeEntry>
+    if (!q.key || !q.eventId || !q.instanceStart || !q.triggerAt) continue
+    if (Number.isNaN(new Date(q.instanceStart).getTime())) continue
+    if (Number.isNaN(new Date(q.triggerAt).getTime())) continue
+    if (seen.has(q.key)) continue
+    seen.add(q.key)
+    out.push({
+      key: String(q.key),
+      eventId: String(q.eventId),
+      instanceStart: String(q.instanceStart),
+      triggerAt: String(q.triggerAt),
+      snoozeCount: Math.min(MAX_SNOOZE_COUNT, Math.max(0, Math.floor(Number(q.snoozeCount) || 0)))
+    })
+  }
+  return out.sort((a, b) => new Date(a.triggerAt).getTime() - new Date(b.triggerAt).getTime())
 }
 
 /**
@@ -100,6 +134,14 @@ export class Store {
         this.migratedFrom = this.migratedFrom ?? version
       }
 
+      if (version < 6) {
+        // v6：新增稍后提醒。队列本身只存本机，老数据补空数组即可；
+        // settings.snoozeEnabled 已由 DEFAULT_SETTINGS 兜底为 true。
+        // 这里标记迁移是为了让构造函数立即落盘（schemaVersion 升到 6）；
+        // 渲染层只对 v1 显示迁移提示，所以 v6 对用户是无感的。
+        this.migratedFrom = this.migratedFrom ?? version
+      }
+
       return {
         // 数据来自更新版本时不要把版本号降下来，否则未来 v3 的数据
         // 被旧版程序打开会被误标成 v2，回滚时又触发一次迁移
@@ -110,6 +152,7 @@ export class Store {
         categories,
         todos: Array.isArray(parsed.todos) ? parsed.todos : [],
         reminderLog: Array.isArray(parsed.reminderLog) ? parsed.reminderLog : [],
+        snoozeQueue: normalizeSnoozeQueue(parsed.snoozeQueue),
         settings
       }
     } catch (err) {
@@ -348,6 +391,18 @@ export class Store {
     log.push(key)
     // 只保留最近 500 条：一个一年前的 key 不可能再命中
     if (log.length > 500) this.data.reminderLog = log.slice(-500)
+    this.save()
+  }
+
+  /* -------------------------------------------------------- 稍后提醒队列 */
+
+  get snoozeQueue(): SnoozeEntry[] {
+    return this.data.snoozeQueue ?? (this.data.snoozeQueue = [])
+  }
+
+  /** 队列只存本机：不参与云同步，也不进 snapshot */
+  setSnoozeQueue(queue: SnoozeEntry[]): void {
+    this.data.snoozeQueue = queue
     this.save()
   }
 

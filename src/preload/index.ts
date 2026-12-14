@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppApi, AppData, CalendarEvent, Settings, UpdateState } from '../shared/types'
+import type {
+  AppApi,
+  AppData,
+  CalendarEvent,
+  ReminderCardPayload,
+  Settings,
+  UpdateState
+} from '../shared/types'
 
 const api: AppApi = {
   getData: () => ipcRenderer.invoke('data:get'),
@@ -36,6 +43,24 @@ const api: AppApi = {
   deleteCategory: (id) => ipcRenderer.invoke('categories:delete', id),
 
   testNotification: () => ipcRenderer.invoke('reminders:test'),
+
+  getActiveReminder: () => ipcRenderer.invoke('reminder:active'),
+  snoozeReminder: (key: string, minutes: number) =>
+    ipcRenderer.invoke('reminder:snooze', key, minutes),
+  dismissReminder: (key: string) => ipcRenderer.invoke('reminder:dismiss', key),
+
+  onReminderShow: (cb: (payload: ReminderCardPayload) => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, payload: ReminderCardPayload): void =>
+      cb(payload)
+    ipcRenderer.on('reminder:show', listener)
+    return () => ipcRenderer.removeListener('reminder:show', listener)
+  },
+
+  onReminderHide: (cb: () => void) => {
+    const listener = (): void => cb()
+    ipcRenderer.on('reminder:hide', listener)
+    return () => ipcRenderer.removeListener('reminder:hide', listener)
+  },
 
   getUpdateState: () => ipcRenderer.invoke('update:state'),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),

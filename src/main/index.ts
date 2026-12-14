@@ -16,7 +16,16 @@ import { syncAll, syncSource } from './sync'
 import { normalizeIcsUrl } from './ics'
 import { getStatus as getSyncStatus, syncOnce } from './cloud-sync'
 import { saveSyncToken } from './credentials'
-import { startReminders, showTestNotification } from './reminders'
+import {
+  closeReminderForEvent,
+  dismissReminder,
+  getActiveReminder,
+  handleSnoozeEnabledChange,
+  showTestNotification,
+  snoozeReminder,
+  startReminders,
+  stopReminders
+} from './reminders'
 import { restoreNormalLayer, sendToBottom } from './desktop-layer'
 import { checkForUpdates, getUpdateState, initUpdater, quitAndInstall } from './updater'
 import type {
@@ -176,6 +185,8 @@ function showMain(): void {
 
 /** 打开主窗口并弹出指定事件的编辑框（通知点击、悬浮窗点击共用） */
 function openEventById(id: string): void {
+  // 点系统通知打开事件时，右下角对应的提醒卡自动关闭
+  closeReminderForEvent(id)
   showMain()
   if (!mainWindow) return
   const deliver = (): void => mainWindow?.webContents.send('app:open-event', id)
@@ -405,6 +416,7 @@ function registerIpc(): void {
       if (patch.widgetDesktopLayer) sendToBottom(widgetWindow, true)
       else restoreNormalLayer(widgetWindow)
     }
+    if (patch.snoozeEnabled !== undefined) handleSnoozeEnabledChange(!!next.snoozeEnabled)
     broadcast()
     return next
   })
@@ -569,6 +581,12 @@ function registerIpc(): void {
 
   ipcMain.handle('reminders:test', () => showTestNotification())
 
+  /* ------------------------------------------------------------ 稍后提醒卡 */
+
+  ipcMain.handle('reminder:active', () => getActiveReminder())
+  ipcMain.handle('reminder:snooze', (_e, key: string, minutes: number) => snoozeReminder(key, minutes))
+  ipcMain.handle('reminder:dismiss', (_e, key: string) => dismissReminder(key))
+
   /* ------------------------------------------------------------ 更新 */
 
   ipcMain.handle('update:state', () => getUpdateState())
@@ -669,6 +687,7 @@ if (!gotLock) {
   })
 
   app.on('will-quit', () => {
+    stopReminders()
     globalShortcut.unregisterAll()
   })
 }
