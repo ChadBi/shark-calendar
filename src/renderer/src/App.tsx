@@ -8,6 +8,7 @@ import { QuickAdd } from './components/QuickAdd'
 import { SettingsPanel } from './components/SettingsPanel'
 import { TodoEditor } from './components/TodoEditor'
 import { WelcomeGuide } from './components/WelcomeGuide'
+import { SearchPanel } from './components/SearchPanel'
 import { Icon } from './components/Icon'
 import { colorOf } from '../../shared/defaults'
 import type { CalendarEvent, ViewMode } from '../../shared/types'
@@ -41,6 +42,7 @@ export default function App(): React.ReactElement {
   const editing = useApp((s) => s.editing)
   const settingsOpen = useApp((s) => s.settingsOpen)
   const quickAddOpen = useApp((s) => s.quickAddOpen)
+  const searchOpen = useApp((s) => s.searchOpen)
   const toast = useApp((s) => s.toast)
 
   const init = useApp((s) => s.init)
@@ -56,6 +58,7 @@ export default function App(): React.ReactElement {
   const removeEvent = useApp((s) => s.removeEvent)
   const setSettingsOpen = useApp((s) => s.setSettingsOpen)
   const setQuickAddOpen = useApp((s) => s.setQuickAddOpen)
+  const setSearchOpen = useApp((s) => s.setSearchOpen)
   const addTodo = useApp((s) => s.addTodo)
   const toggleTodo = useApp((s) => s.toggleTodo)
   const deleteTodo = useApp((s) => s.deleteTodo)
@@ -78,6 +81,11 @@ export default function App(): React.ReactElement {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setQuickAddOpen(true)
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        setSearchOpen(true)
         return
       }
       if (typing || editing) return
@@ -116,7 +124,7 @@ export default function App(): React.ReactElement {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editing, goToday, openNew, setQuickAddOpen, setView, step])
+  }, [editing, goToday, openNew, setQuickAddOpen, setSearchOpen, setView, step])
 
   const openDay = (d: Date): void => {
     setCursor(d)
@@ -209,6 +217,10 @@ export default function App(): React.ReactElement {
           </div>
 
           <div className="spacer" />
+
+          <button className="icon-btn" onClick={() => setSearchOpen(true)} title="搜索 (Ctrl+F)">
+            <Icon name="search" size={15} />
+          </button>
 
           <div className="segmented">
             {VIEWS.map((v) => (
@@ -342,6 +354,7 @@ export default function App(): React.ReactElement {
         />
       )}
       {quickAddOpen && <QuickAdd />}
+      {searchOpen && <SearchPanel />}
       {settingsOpen && <SettingsPanel />}
       {showGuide && (
         <WelcomeGuide
