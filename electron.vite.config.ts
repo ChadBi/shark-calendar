@@ -7,7 +7,11 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts') }
+        input: {
+          index: resolve(__dirname, 'src/main/index.ts'),
+          // 单独产出一个无 electron 依赖的纯函数模块，供 scripts/test-snooze.mjs 直接 require
+          snooze: resolve(__dirname, 'src/main/snooze.ts')
+        }
       }
     }
   },
@@ -29,7 +33,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
-          widget: resolve(__dirname, 'src/renderer/widget.html')
+          widget: resolve(__dirname, 'src/renderer/widget.html'),
+          reminder: resolve(__dirname, 'src/renderer/reminder.html')
         }
       }
     }

@@ -113,6 +113,36 @@ export interface WidgetBounds {
   height: number
 }
 
+/**
+ * 稍后提醒队列里的一条。
+ * key 由「事件 id + 实例开始时刻」组成，保证重复日程只影响本次实例。
+ * 只存在本机，不参与云同步，也不发给主窗口渲染进程。
+ */
+export interface SnoozeEntry {
+  /** `eventId@instanceStartISO` */
+  key: string
+  eventId: string
+  /** 本次实例的开始时刻 ISO */
+  instanceStart: string
+  /** 下一次该弹出的时刻 ISO */
+  triggerAt: string
+  /** 已延后次数，0 表示还没延后过 */
+  snoozeCount: number
+}
+
+/** 提醒卡展示所需的数据 */
+export interface ReminderCardPayload {
+  key: string
+  title: string
+  notes?: string
+  /** 实例开始时刻 ISO */
+  start: string
+  snoozeCount: number
+  maxSnoozeCount: number
+  /** 固定档位，分钟 */
+  options: number[]
+}
+
 export interface Settings {
   /** 关闭主窗口时隐藏到系统托盘 */
   closeToTray: boolean
@@ -135,6 +165,8 @@ export interface Settings {
   reminderEnabled: boolean
   /** 提前多少分钟提醒 */
   reminderLeadMinutes: number
+  /** 提醒触发时额外弹应用内提醒卡，支持稍后提醒 */
+  snoozeEnabled: boolean
 
   /* ---------------- 引导 ---------------- */
   /** 首次使用引导是否已看过 */
@@ -167,6 +199,11 @@ export interface AppData {
    * 不发给渲染进程，也不参与云同步。
    */
   reminderLog?: string[]
+  /**
+   * 稍后提醒队列，只存本机：不参与云同步，也不进 snapshot。
+   * 老数据没有这个字段时按空队列处理。
+   */
+  snoozeQueue?: SnoozeEntry[]
   /** 本次启动发生迁移时带旧版本号，渲染进程据此给一次性提示 */
   migratedFrom?: number | null
 }
@@ -290,6 +327,11 @@ export interface AppApi {
 
   /* 提醒 */
   testNotification(): Promise<boolean>
+  getActiveReminder(): Promise<ReminderCardPayload | null>
+  snoozeReminder(key: string, minutes: number): Promise<void>
+  dismissReminder(key: string): Promise<void>
+  onReminderShow(cb: (payload: ReminderCardPayload) => void): () => void
+  onReminderHide(cb: () => void): () => void
 
   /* 自动更新 */
   getUpdateState(): Promise<UpdateState>

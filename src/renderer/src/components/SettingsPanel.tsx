@@ -218,6 +218,16 @@ export function SettingsPanel(): React.ReactElement {
             </div>
           </Row>
 
+          <Row
+            label="稍后提醒卡"
+            desc="提醒触发时在右下角弹出置顶卡片，可延后 5 / 15 / 60 分钟；同一事件最多延后 3 次"
+          >
+            <Switch
+              on={settings.snoozeEnabled}
+              onClick={() => patch({ snoozeEnabled: !settings.snoozeEnabled })}
+            />
+          </Row>
+
           <Row label="测试通知" desc="点一下确认系统通知能正常弹出">
             <button className="btn" onClick={() => void window.api.testNotification()}>
               发送测试通知

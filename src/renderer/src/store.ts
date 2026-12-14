@@ -144,7 +144,8 @@ export const useApp = create<State>()((set, get) => ({
       if (ev) get().openEdit(ev)
     })
     // 迁移提示从数据里读，不依赖主进程 push（push 会和渲染进程的监听注册抢时序）
-    if (data.migratedFrom != null) {
+    // 只有 v1 的迁移改了悬浮窗默认层级，其它版本迁移是静默补字段
+    if (data.migratedFrom === 1) {
       setTimeout(() => {
         get().showToast('悬浮窗已改为普通窗口，不再遮挡其他应用')
       }, 600)
