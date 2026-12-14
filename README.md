@@ -90,7 +90,7 @@
 
 ### 安装 Windows 版本
 
-前往 [Releases](https://github.com/ChadBi/shark-calendar/releases) 查看安装包，下载 `鲨鱼日程 Setup x.x.x.exe` 并按提示安装，可自行选择安装目录。
+前往 [Releases](https://github.com/ChadBi/shark-calendar/releases) 查看安装包，下载 `SharkCalendar-Setup-x.y.z.exe` 并按提示安装，可自行选择安装目录。
 
 > [!NOTE]
 > 如果 Releases 尚无安装包，可以按下方[开发指南](#开发指南)从源码运行或自行打包。当前打包目标为 **Windows x64**。
