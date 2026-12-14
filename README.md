@@ -11,7 +11,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/平台-Windows_x64-3b6ff5?style=flat-square" alt="平台：Windows x64" />
-  <img src="https://img.shields.io/badge/版本-0.5.0-3b6ff5?style=flat-square" alt="源码版本：0.5.0" />
+  <img src="https://img.shields.io/badge/版本-0.6.1-3b6ff5?style=flat-square" alt="源码版本：0.6.1" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-12a97a?style=flat-square" alt="MIT 许可证" /></a>
 </p>
 

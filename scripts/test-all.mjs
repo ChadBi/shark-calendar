@@ -1,5 +1,5 @@
 /**
- * 统一测试入口：准备测试数据后依次运行七组断言测试。
+ * 统一测试入口：准备测试数据后依次运行八组断言测试。
  *
  * 订阅 / 迁移 / 异常路径三组测试读取 smoke/test.ics，该目录已被 .gitignore 忽略，
  * 所以每次运行前从 scripts/fixtures/test.ics 复制一份。
@@ -29,6 +29,7 @@ const suites = [
   ['异常路径', 'scripts/test-edge.mjs'],
   ['双设备同步', 'scripts/test-sync.mjs'],
   ['全局搜索', 'scripts/test-search.mjs'],
+  ['搜索筛选', 'scripts/test-search-filters.mjs'],
   ['多日历分类', 'scripts/test-categories.mjs'],
   ['稍后提醒', 'scripts/test-snooze.mjs']
 ]
@@ -57,7 +58,7 @@ for (const [name, script] of suites) {
 
 console.log('\n=== 汇总 ===')
 if (failed.length === 0) {
-  console.log('✓ 七组测试全部通过')
+  console.log('✓ 八组测试全部通过')
   process.exit(0)
 }
 console.log(`✗ 失败 ${failed.length} 组：${failed.join('、')}`)

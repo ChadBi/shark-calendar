@@ -11,6 +11,15 @@ import type {
 } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/defaults'
 import { shiftCursor, startOfDay } from './lib/date'
+import type { SearchRange, SearchSortMode } from './lib/search'
+
+export interface SearchPatch {
+  query?: string
+  range?: SearchRange
+  /** 显式传 undefined 表示恢复「跟随日历显隐」 */
+  categoryIds?: string[]
+  sort?: SearchSortMode
+}
 
 export interface EditorDraft {
   id?: string
@@ -50,6 +59,11 @@ interface State {
   settingsOpen: boolean
   quickAddOpen: boolean
   searchOpen: boolean
+  /* 搜索条件放在 store 里，关闭面板后重开仍保留关键词与筛选 */
+  searchQuery: string
+  searchRange: SearchRange
+  searchCategoryIds?: string[]
+  searchSort: SearchSortMode
   syncing: boolean
   toast: string | null
 
@@ -69,6 +83,7 @@ interface State {
   setSettingsOpen: (b: boolean) => void
   setQuickAddOpen: (b: boolean) => void
   setSearchOpen: (b: boolean) => void
+  patchSearch: (p: SearchPatch) => void
   showToast: (msg: string) => void
 
   addSource: (name: string, url: string) => Promise<SyncResult | null>
@@ -115,6 +130,10 @@ export const useApp = create<State>()((set, get) => ({
   settingsOpen: false,
   quickAddOpen: false,
   searchOpen: false,
+  searchQuery: '',
+  searchRange: { preset: 'all' },
+  searchCategoryIds: undefined,
+  searchSort: 'time',
   syncing: false,
   toast: null,
 
@@ -244,6 +263,15 @@ export const useApp = create<State>()((set, get) => ({
   setSettingsOpen: (b) => set({ settingsOpen: b }),
   setQuickAddOpen: (b) => set({ quickAddOpen: b }),
   setSearchOpen: (b) => set({ searchOpen: b }),
+
+  patchSearch: (p) =>
+    set((s) => ({
+      searchQuery: p.query ?? s.searchQuery,
+      searchRange: p.range ?? s.searchRange,
+      // 显式传 undefined 与「没传」语义不同：前者要恢复跟随日历显隐
+      searchCategoryIds: 'categoryIds' in p ? p.categoryIds : s.searchCategoryIds,
+      searchSort: p.sort ?? s.searchSort
+    })),
 
   showToast: (msg) => {
     set({ toast: msg })

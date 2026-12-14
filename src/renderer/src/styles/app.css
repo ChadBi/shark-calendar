@@ -1619,6 +1619,240 @@ textarea {
   overflow-y: auto;
   padding: 6px;
   min-height: 68px;
+  flex: 1;
+}
+
+/* --------------------------------------------------- 搜索筛选区 */
+
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 14px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.search-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.search-filter-label {
+  width: 28px;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.search-presets,
+.search-sorts,
+.search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.search-preset,
+.search-sort {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  background: transparent;
+  transition: all 0.14s;
+}
+
+.search-preset:hover,
+.search-sort:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.search-preset.active,
+.search-sort.active {
+  background: var(--brand-weak);
+  color: var(--brand-strong);
+  font-weight: 550;
+}
+
+.search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  background: var(--surface);
+  transition: all 0.14s;
+}
+
+.search-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text-2);
+}
+
+.search-chip.active {
+  border-color: var(--brand);
+  color: var(--brand-strong);
+  background: var(--brand-weak);
+  font-weight: 550;
+}
+
+.search-chip.is-hidden {
+  border-style: dashed;
+}
+
+.search-chip.is-hidden.active {
+  border-style: solid;
+}
+
+.search-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.search-chip-note {
+  font-size: 9.5px;
+  color: var(--text-3);
+  background: var(--surface-3);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.search-chip-reset {
+  border-style: dashed;
+  color: var(--text-3);
+}
+
+.search-custom-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.search-date {
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+}
+
+.search-date:focus {
+  border-color: var(--brand);
+}
+
+.search-range-sep {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.search-range-note {
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.search-hint.search-limit {
+  color: #a35f00;
+  background: #fdf1dc;
+  border-radius: var(--radius-sm);
+  margin: 2px 4px 6px;
+}
+
+/* --------------------------------------------------- 最近搜索 */
+
+.search-recent {
+  border-top: 1px solid var(--line);
+  margin: 6px 4px 2px;
+  padding-top: 8px;
+}
+
+.search-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 3px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.search-recent-clear {
+  font-size: 11px;
+  color: var(--text-3);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.search-recent-clear:hover {
+  color: var(--danger);
+  background: var(--surface-3);
+}
+
+.search-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.search-recent-item:hover {
+  background: var(--surface-3);
+}
+
+.search-recent-query {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.search-recent-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.search-recent-delete {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text-3);
+  opacity: 0;
+}
+
+.search-recent-item:hover .search-recent-delete {
+  opacity: 1;
+}
+
+.search-recent-delete:hover {
+  color: var(--danger);
+  background: var(--surface);
 }
 
 .search-hint {
