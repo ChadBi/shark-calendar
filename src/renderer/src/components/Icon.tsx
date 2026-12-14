@@ -21,6 +21,12 @@ const P: Record<string, ReactNode> = {
       <path d="M12 7.5V12l3 1.8" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16.2 16.2L21 21" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2.5" />

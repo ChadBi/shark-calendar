@@ -45,6 +45,7 @@ interface State {
   editingTodo: Todo | null
   settingsOpen: boolean
   quickAddOpen: boolean
+  searchOpen: boolean
   syncing: boolean
   toast: string | null
 
@@ -63,6 +64,7 @@ interface State {
   patchSettings: (p: Partial<Settings>) => Promise<void>
   setSettingsOpen: (b: boolean) => void
   setQuickAddOpen: (b: boolean) => void
+  setSearchOpen: (b: boolean) => void
   showToast: (msg: string) => void
 
   addSource: (name: string, url: string) => Promise<SyncResult | null>
@@ -99,6 +101,7 @@ export const useApp = create<State>()((set, get) => ({
   editingTodo: null,
   settingsOpen: false,
   quickAddOpen: false,
+  searchOpen: false,
   syncing: false,
   toast: null,
 
@@ -222,6 +225,7 @@ export const useApp = create<State>()((set, get) => ({
 
   setSettingsOpen: (b) => set({ settingsOpen: b }),
   setQuickAddOpen: (b) => set({ quickAddOpen: b }),
+  setSearchOpen: (b) => set({ searchOpen: b }),
 
   showToast: (msg) => {
     set({ toast: msg })
