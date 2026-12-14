@@ -234,7 +234,8 @@ try {
   writeFileSync(join(OUT, 'sub-settings.png'), Buffer.from(setShot, 'base64'))
   console.log('✓ 截图 smoke/sub-settings.png')
 
-  await send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
+  // 退出时应用可能先销毁窗口，CDP 不会回包，不能 await，否则会永久挂起
+  send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
   await sleep(500)
 } catch (err) {
   console.error('✗ 测试失败：', err.message)

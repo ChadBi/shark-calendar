@@ -33,9 +33,19 @@ const suites = [
 const failed = []
 for (const [name, script] of suites) {
   console.log(`\n=== ${name}测试（${script}）===`)
-  const r = spawnSync(process.execPath, [script], { cwd: ROOT, stdio: 'inherit' })
+  const r = spawnSync(process.execPath, [script], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    // 单个套件卡住时不要让整个 CI 一直挂到作业超时
+    timeout: 300000,
+    killSignal: 'SIGKILL'
+  })
   if (r.error) {
-    console.error(`✗ ${name}测试未能启动：${r.error.message}`)
+    console.error(
+      r.error.code === 'ETIMEDOUT'
+        ? `✗ ${name}测试超时（超过 5 分钟）`
+        : `✗ ${name}测试未能启动：${r.error.message}`
+    )
     failed.push(name)
   } else if (r.status !== 0) {
     failed.push(name)

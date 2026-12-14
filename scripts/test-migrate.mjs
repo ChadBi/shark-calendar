@@ -132,7 +132,8 @@ async function runOnce(label) {
     returnByValue: true
   })
 
-  await send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
+  // 退出时应用可能先销毁窗口，CDP 不会回包，不能 await，否则会永久挂起
+  send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
   await sleep(600)
   child.kill()
   await sleep(400)

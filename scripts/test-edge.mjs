@@ -198,7 +198,8 @@ try {
   )
   check('界面未卡死', uiState.buttonsUsable, true)
 
-  await evaluate('window.api.quit()').catch(() => {})
+  // 退出时应用可能先销毁窗口，CDP 不会回包，不能 await，否则会永久挂起
+  evaluate('window.api.quit()').catch(() => {})
   await sleep(500)
 } catch (err) {
   console.error('✗ 测试失败：', err.message)
