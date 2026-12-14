@@ -1,0 +1,51 @@
+/**
+ * 统一测试入口：准备测试数据后依次运行四组断言测试。
+ *
+ * 订阅 / 迁移 / 异常路径三组测试读取 smoke/test.ics，该目录已被 .gitignore 忽略，
+ * 所以每次运行前从 scripts/fixtures/test.ics 复制一份。
+ *
+ * 用法：npm test（会自动先构建，见 package.json 的 pretest）
+ * 也可单独执行：node scripts/test-all.mjs
+ */
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const SMOKE = join(ROOT, 'smoke')
+
+if (!existsSync(join(ROOT, 'out', 'main', 'index.js'))) {
+  console.error('✗ 未找到构建产物 out/main/index.js，请先运行 npm run build')
+  process.exit(1)
+}
+
+mkdirSync(SMOKE, { recursive: true })
+copyFileSync(join(ROOT, 'scripts', 'fixtures', 'test.ics'), join(SMOKE, 'test.ics'))
+
+const suites = [
+  ['订阅', 'scripts/test-subscribe.mjs'],
+  ['迁移', 'scripts/test-migrate.mjs'],
+  ['异常路径', 'scripts/test-edge.mjs'],
+  ['双设备同步', 'scripts/test-sync.mjs']
+]
+
+const failed = []
+for (const [name, script] of suites) {
+  console.log(`\n=== ${name}测试（${script}）===`)
+  const r = spawnSync(process.execPath, [script], { cwd: ROOT, stdio: 'inherit' })
+  if (r.error) {
+    console.error(`✗ ${name}测试未能启动：${r.error.message}`)
+    failed.push(name)
+  } else if (r.status !== 0) {
+    failed.push(name)
+  }
+}
+
+console.log('\n=== 汇总 ===')
+if (failed.length === 0) {
+  console.log('✓ 四组测试全部通过')
+  process.exit(0)
+}
+console.log(`✗ 失败 ${failed.length} 组：${failed.join('、')}`)
+process.exit(1)

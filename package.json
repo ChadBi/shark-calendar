@@ -12,6 +12,8 @@
     "dist": "node scripts/dist.mjs",
     "dist:dir": "electron-vite build && electron-builder --win --dir",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run build",
+    "test": "node scripts/test-all.mjs",
     "smoke": "node scripts/smoke.mjs",
     "icon": "node scripts/gen-icon.mjs"
   },

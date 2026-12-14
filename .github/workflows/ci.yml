@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      # 双设备同步测试会在脚本内自动启动本地 mock 服务（scripts/mock-sync-server.mjs），
+      # 订阅与异常路径测试也会各自拉起临时 HTTP 服务，因此无需额外进程，也不依赖仓库密钥。
+      - name: 运行测试
+        run: npm test
