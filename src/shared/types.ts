@@ -2,6 +2,20 @@ export type ViewMode = 'month' | 'week' | 'day'
 
 export type EventColor = 'blue' | 'violet' | 'emerald' | 'amber' | 'rose' | 'slate'
 
+/**
+ * 日历分类：给事件分组，并决定这一组的显示颜色与显隐。
+ * 事件没有 categoryId 时视为「未分类」，沿用事件自身的 color。
+ */
+export interface CalendarCategory {
+  id: string
+  name: string
+  color: EventColor
+  /** 是否在日历视图中显示；用户手动切换并持久化 */
+  visible: boolean
+  /** 排序权重，小的在前 */
+  order: number
+}
+
 export interface CalendarEvent {
   id: string
   title: string
@@ -11,6 +25,8 @@ export interface CalendarEvent {
   end: string
   allDay: boolean
   color: EventColor
+  /** 所属分类；为空表示未分类 */
+  categoryId?: string
   notes?: string
   createdAt: string
   updatedAt: string
@@ -141,6 +157,8 @@ export interface AppData {
   deviceId: string
   events: CalendarEvent[]
   sources: CalendarSource[]
+  /** 多日历分类，显隐状态随数据一起持久化 */
+  categories: CalendarCategory[]
   /** 无日期待办 */
   todos: Todo[]
   settings: Settings
@@ -261,6 +279,14 @@ export interface AppApi {
   updateTodo(id: string, patch: Partial<Pick<Todo, 'title' | 'done' | 'dueAt' | 'pinned' | 'order' | 'notes'>>): Promise<Todo | null>
   deleteTodo(id: string): Promise<void>
   reorderTodos(ids: string[]): Promise<void>
+
+  /* 日历分类 */
+  addCategory(input: { name: string; color?: EventColor }): Promise<CalendarCategory>
+  updateCategory(
+    id: string,
+    patch: Partial<Pick<CalendarCategory, 'name' | 'color' | 'visible' | 'order'>>
+  ): Promise<CalendarCategory | null>
+  deleteCategory(id: string): Promise<void>
 
   /* 提醒 */
   testNotification(): Promise<boolean>

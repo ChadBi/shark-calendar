@@ -1,4 +1,4 @@
-import type { Settings } from './types'
+import type { CalendarCategory, Settings } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
@@ -37,8 +37,22 @@ export const DEFAULT_SETTINGS: Settings = {
  * v3：新增待办列表（todos）、事件重复规则（rrule）、系统提醒设置
  *     老数据补空数组与默认值，不需要改已有字段
  * v4：新增首次使用引导标记；老用户直接标记为已看过，不再打扰
+ * v5：新增多日历分类（工作 / 个人 / 家庭）与显隐状态；
+ *     老事件不强行归类，保持「未分类」，只补默认分类列表
  */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
+
+/**
+ * 默认分类。id 固定，避免每次启动重新随机生成导致显隐状态丢失。
+ * 新建和迁移都补这三组，老事件保持 categoryId 为空。
+ */
+export function defaultCategories(): CalendarCategory[] {
+  return [
+    { id: 'cat-work', name: '工作', color: 'blue', visible: true, order: 0 },
+    { id: 'cat-personal', name: '个人', color: 'violet', visible: true, order: 1 },
+    { id: 'cat-family', name: '家庭', color: 'emerald', visible: true, order: 2 }
+  ]
+}
 
 export const EVENT_COLORS = [
   { key: 'blue', label: '蓝', dot: '#3b6ff5', bg: '#e8efff', fg: '#1e4bd8' },

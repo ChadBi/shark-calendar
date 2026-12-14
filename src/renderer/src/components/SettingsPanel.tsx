@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { Icon } from './Icon'
 import { SubscriptionPanel } from './SubscriptionPanel'
 import { SyncPanel } from './SyncPanel'
+import { CategoryPanel } from './CategoryPanel'
 
 function updateLabel(s: UpdateState | null): string {
   if (!s) return '启动后会自动检查更新'
@@ -188,6 +189,8 @@ export function SettingsPanel(): React.ReactElement {
               </button>
             </div>
           </Row>
+
+          <CategoryPanel />
 
           <div className="sidebar-title" style={{ padding: '10px 0 0' }}>
             提醒

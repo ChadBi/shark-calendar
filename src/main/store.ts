@@ -1,8 +1,8 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'fs'
-import type { AppData, CalendarEvent, CalendarSource, Settings, Todo } from '../shared/types'
-import { DEFAULT_SETTINGS, SCHEMA_VERSION } from '../shared/defaults'
+import type { AppData, CalendarCategory, CalendarEvent, CalendarSource, Settings, Todo } from '../shared/types'
+import { DEFAULT_SETTINGS, SCHEMA_VERSION, colorOf, defaultCategories } from '../shared/defaults'
 
 export { DEFAULT_SETTINGS, SCHEMA_VERSION }
 
@@ -12,10 +12,30 @@ function emptyData(): AppData {
     deviceId: crypto.randomUUID(),
     events: [],
     sources: [],
+    categories: defaultCategories(),
     todos: [],
     reminderLog: [],
     settings: { ...DEFAULT_SETTINGS }
   }
+}
+
+/** 容错读取分类：字段缺失时补默认值，非法项直接丢弃 */
+function normalizeCategories(input: unknown): CalendarCategory[] {
+  if (!Array.isArray(input)) return []
+  const out: CalendarCategory[] = []
+  input.forEach((raw, i) => {
+    if (!raw || typeof raw !== 'object') return
+    const c = raw as Partial<CalendarCategory>
+    if (!c.id || !c.name) return
+    out.push({
+      id: c.id,
+      name: String(c.name),
+      color: colorOf(String(c.color)).key as CalendarCategory['color'],
+      visible: c.visible !== false,
+      order: Number.isFinite(c.order) ? Number(c.order) : i
+    })
+  })
+  return out.sort((a, b) => a.order - b.order)
 }
 
 /**
@@ -50,6 +70,7 @@ export class Store {
       const parsed = JSON.parse(raw) as Partial<AppData>
       const version = parsed.schemaVersion ?? 1
       let settings: Settings = { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) }
+      let categories = normalizeCategories(parsed.categories)
 
       if (version < 2) {
         // v2 迁移：悬浮窗从「始终置顶」改为「与普通窗口同级」。
@@ -72,6 +93,13 @@ export class Store {
         this.migratedFrom = this.migratedFrom ?? version
       }
 
+      if (version < 5) {
+        // v5：新增多日历分类。老事件保持未分类（不强行塞进「工作」），
+        // 只补默认分组，全部默认可见，保证升级后日历内容一点不少。
+        categories = defaultCategories()
+        this.migratedFrom = this.migratedFrom ?? version
+      }
+
       return {
         // 数据来自更新版本时不要把版本号降下来，否则未来 v3 的数据
         // 被旧版程序打开会被误标成 v2，回滚时又触发一次迁移
@@ -79,6 +107,7 @@ export class Store {
         deviceId: parsed.deviceId ?? crypto.randomUUID(),
         events: Array.isArray(parsed.events) ? parsed.events : [],
         sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+        categories,
         todos: Array.isArray(parsed.todos) ? parsed.todos : [],
         reminderLog: Array.isArray(parsed.reminderLog) ? parsed.reminderLog : [],
         settings
@@ -129,6 +158,7 @@ export class Store {
         end: input.end,
         allDay: input.allDay ?? existing.allDay,
         color: input.color ?? existing.color,
+        categoryId: 'categoryId' in input ? input.categoryId : existing.categoryId,
         notes: input.notes ?? existing.notes,
         // 重复规则可能被「改成不重复」，必须用 in 判断而不是 ??，
         // 否则传 undefined 会被当成"没传"而保留旧规则
@@ -149,6 +179,7 @@ export class Store {
       end: input.end,
       allDay: input.allDay ?? false,
       color: input.color ?? 'blue',
+      categoryId: input.categoryId,
       notes: input.notes,
       rrule: input.rrule,
       rruleUntil: input.rruleUntil,
@@ -260,6 +291,52 @@ export class Store {
     this.save()
   }
 
+  /* ------------------------------------------------------------ 分类 */
+
+  addCategory(input: { name: string; color?: CalendarCategory['color'] }): CalendarCategory {
+    const maxOrder = this.data.categories.reduce((m, c) => Math.max(m, c.order ?? 0), -1)
+    const created: CalendarCategory = {
+      id: crypto.randomUUID(),
+      name: input.name.trim() || '新分类',
+      color: input.color ?? 'blue',
+      visible: true,
+      order: maxOrder + 1
+    }
+    this.data.categories.push(created)
+    this.save()
+    return created
+  }
+
+  updateCategory(
+    id: string,
+    patch: Partial<Pick<CalendarCategory, 'name' | 'color' | 'visible' | 'order'>>
+  ): CalendarCategory | null {
+    const c = this.data.categories.find((x) => x.id === id)
+    if (!c) return null
+    if (patch.name !== undefined) c.name = patch.name.trim() || c.name
+    if (patch.color !== undefined) c.color = patch.color
+    if (patch.visible !== undefined) c.visible = patch.visible
+    if (patch.order !== undefined) c.order = patch.order
+    this.save()
+    return c
+  }
+
+  /** 删除分类不删事件：事件退回「未分类」，仍可正常显示和编辑 */
+  deleteCategory(id: string): void {
+    const existed = this.data.categories.some((c) => c.id === id)
+    if (!existed) return
+    this.data.categories = this.data.categories.filter((c) => c.id !== id)
+    const now = new Date().toISOString()
+    for (const e of this.data.events) {
+      if (e.categoryId !== id) continue
+      e.categoryId = undefined
+      e.updatedAt = now
+      e.rev += 1
+      e.dirty = !e.sourceId
+    }
+    this.save()
+  }
+
   /* -------------------------------------------------------- 提醒去重 */
 
   wasReminded(key: string): boolean {
@@ -338,6 +415,7 @@ export class Store {
       deviceId: this.data.deviceId,
       events: this.data.events.filter((e) => !e.deleted),
       sources: this.data.sources,
+      categories: this.data.categories,
       todos: this.data.todos.filter((t) => !t.deleted),
       settings: this.data.settings
     }

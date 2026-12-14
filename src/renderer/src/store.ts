@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type {
+  CalendarCategory,
   CalendarEvent,
   CalendarSource,
   EventColor,
@@ -18,6 +19,8 @@ export interface EditorDraft {
   end: Date
   allDay: boolean
   color: EventColor
+  /** 分类；为空表示未分类 */
+  categoryId?: string
   notes?: string
   /** 订阅事件：只读，不能直接改 */
   readOnly?: boolean
@@ -36,6 +39,7 @@ interface State {
   ready: boolean
   events: CalendarEvent[]
   sources: CalendarSource[]
+  categories: CalendarCategory[]
   todos: Todo[]
   settings: Settings
   view: ViewMode
@@ -72,6 +76,14 @@ interface State {
   syncSources: (id?: string) => Promise<SyncResult[]>
   hideInstance: (sourceId: string, key: string) => Promise<void>
 
+  /* 分类 */
+  addCategory: (name: string, color: EventColor) => Promise<void>
+  updateCategory: (
+    id: string,
+    patch: Partial<Pick<CalendarCategory, 'name' | 'color' | 'visible' | 'order'>>
+  ) => Promise<void>
+  deleteCategory: (id: string) => Promise<void>
+
   /* 待办 */
   addTodo: (title: string, dueAt?: string) => Promise<void>
   toggleTodo: (id: string, done: boolean) => Promise<void>
@@ -93,6 +105,7 @@ export const useApp = create<State>()((set, get) => ({
   ready: false,
   events: [],
   sources: [],
+  categories: [],
   todos: [],
   settings: DEFAULT_SETTINGS,
   view: 'month',
@@ -111,6 +124,7 @@ export const useApp = create<State>()((set, get) => ({
       ready: true,
       events: data.events,
       sources: data.sources ?? [],
+      categories: data.categories ?? [],
       todos: data.todos ?? [],
       settings: data.settings,
       view: data.settings.defaultView ?? 'month'
@@ -119,6 +133,7 @@ export const useApp = create<State>()((set, get) => ({
       set({
         events: d.events,
         sources: d.sources ?? [],
+        categories: d.categories ?? [],
         todos: d.todos ?? [],
         settings: d.settings
       })
@@ -167,6 +182,7 @@ export const useApp = create<State>()((set, get) => ({
         end: new Date(ev.end),
         allDay: ev.allDay,
         color: ev.color,
+        categoryId: ev.categoryId,
         notes: ev.notes,
         readOnly: ev.readOnly,
         sourceId: ev.sourceId,
@@ -190,6 +206,7 @@ export const useApp = create<State>()((set, get) => ({
       end: draft.end.toISOString(),
       allDay: draft.allDay,
       color: draft.color,
+      categoryId: draft.categoryId,
       notes: draft.notes,
       rrule: draft.rrule,
       rruleUntil: draft.rruleUntil
@@ -276,6 +293,22 @@ export const useApp = create<State>()((set, get) => ({
   hideInstance: async (sourceId, key) => {
     await window.api.hideInstance(sourceId, key)
     get().showToast('已忽略此次')
+  },
+
+  /* ---------------------------------------------------------- 分类 */
+
+  addCategory: async (name, color) => {
+    await window.api.addCategory({ name, color })
+    get().showToast('已添加分类')
+  },
+
+  updateCategory: async (id, patch) => {
+    await window.api.updateCategory(id, patch)
+  },
+
+  deleteCategory: async (id) => {
+    await window.api.deleteCategory(id)
+    get().showToast('分类已删除，事件已退回未分类')
   },
 
   /* ---------------------------------------------------------- 待办 */

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { CalendarEvent, Todo } from '../../../shared/types'
+import type { CalendarCategory, CalendarEvent, Todo } from '../../../shared/types'
 import { colorOf } from '../../../shared/defaults'
+import { colorOfEvent } from '../lib/category'
 import {
   WEEKDAY_LABELS,
   endOfDay,
@@ -94,6 +95,9 @@ function MiniMonth({ events, cursor, weekStartsOn, onSelect }: MiniProps): React
 interface SidebarProps {
   events: CalendarEvent[]
   todos: Todo[]
+  categories: CalendarCategory[]
+  /** 各分类的事件条数（含被隐藏的分类） */
+  categoryCounts: Record<string, number>
   cursor: Date
   weekStartsOn: 0 | 1
   hour24: boolean
@@ -102,6 +106,7 @@ interface SidebarProps {
   onNew: () => void
   onOpenSettings: () => void
   onToggleWidget: () => void
+  onToggleCategory: (id: string, visible: boolean) => void
   onAddTodo: (title: string) => void
   onToggleTodo: (id: string, done: boolean) => void
   onDeleteTodo: (id: string) => void
@@ -111,6 +116,8 @@ interface SidebarProps {
 export function Sidebar({
   events,
   todos,
+  categories,
+  categoryCounts,
   cursor,
   weekStartsOn,
   hour24,
@@ -119,6 +126,7 @@ export function Sidebar({
   onNew,
   onOpenSettings,
   onToggleWidget,
+  onToggleCategory,
   onAddTodo,
   onToggleTodo,
   onDeleteTodo,
@@ -163,6 +171,40 @@ export function Sidebar({
 
         <div className="sidebar-section">
           <div className="sidebar-title">
+            <span>分类</span>
+            <button className="link-btn" onClick={onOpenSettings} title="管理分类">
+              管理
+            </button>
+          </div>
+
+          {categories.length === 0 && (
+            <div className="empty-hint">
+              还没有分类
+              <br />
+              在设置里添加工作 / 个人 / 家庭
+            </div>
+          )}
+
+          {[...categories]
+            .sort((a, b) => a.order - b.order)
+            .map((c) => (
+              <div key={c.id} className={`category-item${c.visible ? '' : ' off'}`}>
+                <span className="category-dot" style={{ background: colorOf(c.color).dot }} />
+                <span className="category-name">{c.name}</span>
+                <span className="category-count">{categoryCounts[c.id] ?? 0}</span>
+                <button
+                  className="category-eye"
+                  onClick={() => onToggleCategory(c.id, !c.visible)}
+                  title={c.visible ? `隐藏「${c.name}」` : `显示「${c.name}」`}
+                >
+                  <Icon name={c.visible ? 'eye' : 'eyeOff'} size={13} />
+                </button>
+              </div>
+            ))}
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-title">
             <span>今天</span>
             <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>
               {todays.length} 项
@@ -178,7 +220,7 @@ export function Sidebar({
           )}
 
           {todays.slice(0, 8).map((ev) => {
-            const c = colorOf(ev.color)
+            const c = colorOfEvent(ev, categories)
             return (
               <div key={ev.id} className="today-item" onClick={() => onEdit(ev)}>
                 <span className="today-bar" style={{ background: c.dot }} />
