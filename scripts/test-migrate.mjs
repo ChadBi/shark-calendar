@@ -1,8 +1,9 @@
 /**
- * 数据迁移测试：v1（widgetAlwaysOnTop: true）→ v2（强制 false）。
+ * 数据迁移测试：v1（widgetAlwaysOnTop: true）→ 当前 schema 版本（强制 false）。
  *
  * 为什么必须单独测：老用户跑过应用后，true 已经持久化在 daily-list.json 里，
  * 只改代码里的默认值对他们完全无效。这条链路断了，用户升级后看到的还是置顶。
+ * 期望版本直接读取 src/shared/defaults.ts 的 SCHEMA_VERSION，版本升级后测试无需跟着改。
  *
  * 用法：node scripts/test-migrate.mjs
  */
@@ -11,6 +12,14 @@ import { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
+const SCHEMA_VERSION = Number(
+  readFileSync(join(ROOT, 'src', 'shared', 'defaults.ts'), 'utf-8').match(
+    /export const SCHEMA_VERSION\s*=\s*(\d+)/
+  )?.[1]
+)
+if (!Number.isInteger(SCHEMA_VERSION)) {
+  throw new Error('无法从 src/shared/defaults.ts 读取 SCHEMA_VERSION')
+}
 const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
 const USERDATA = join(ROOT, 'smoke', 'migrate-test')
 const CDP_PORT = 9388
@@ -132,7 +141,8 @@ async function runOnce(label) {
     returnByValue: true
   })
 
-  await send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
+  // 退出时应用可能先销毁窗口，CDP 不会回包，不能 await，否则会永久挂起
+  send('Runtime.evaluate', { expression: 'window.api.quit()' }).catch(() => {})
   await sleep(600)
   child.kill()
   await sleep(400)
@@ -148,9 +158,9 @@ const check = (name, actual, expected) => {
 }
 
 try {
-  console.log('\n--- 第一次启动（v1 → v2 迁移）---')
+  console.log('\n--- 第一次启动（v1 → 当前版本迁移）---')
   const first = await runOnce('first')
-  check('schemaVersion 升到 2', first.schemaVersion, 2)
+  check('schemaVersion 升到当前版本', first.schemaVersion, SCHEMA_VERSION)
   check('置顶被强制关闭', first.alwaysOnTop, false)
   check('老事件未丢失', first.events, 1)
   check('老事件标题完好', first.firstTitle, '迁移前就存在的日程')
@@ -160,15 +170,15 @@ try {
 
   // 落盘检查
   const onDisk = JSON.parse(readFileSync(join(USERDATA, 'daily-list.json'), 'utf-8'))
-  check('磁盘上 schemaVersion=2', onDisk.schemaVersion, 2)
+  check('磁盘上 schemaVersion 同步更新', onDisk.schemaVersion, SCHEMA_VERSION)
   check('磁盘上 widgetAlwaysOnTop=false', onDisk.settings.widgetAlwaysOnTop, false)
 
-  // 模拟用户在 v2 里主动重新开启置顶
+  // 模拟用户在迁移后的版本里主动重新开启置顶
   onDisk.settings.widgetAlwaysOnTop = true
   writeFileSync(join(USERDATA, 'daily-list.json'), JSON.stringify(onDisk, null, 2))
   console.log('\n（模拟用户手动重新开启置顶）')
 
-  console.log('\n--- 第二次启动（已是 v2，不应再迁移）---')
+  console.log('\n--- 第二次启动（已是当前版本，不应再迁移）---')
   const second = await runOnce('second')
   check('用户主动开启的置顶被保留', second.alwaysOnTop, true)
   check('事件仍然完好', second.events, 1)

@@ -210,20 +210,30 @@ try {
   const stats = await (await fetch(`${endpoint}/stats`)).json()
   console.log(`\n（服务端统计：${stats.requests} 次请求，接受 ${stats.accepted}，拒绝 ${stats.rejected}）`)
 
-  // 截图设置面板里的同步区块
-  await A.send('Page.enable')
-  await A.evaluate(`(async () => {
-    const btn = document.querySelector('.sidebar-foot .icon-btn')
-    if (btn) btn.click()
-    await new Promise(r => setTimeout(r, 600))
-    const body = document.querySelector('.settings-sheet .modal-body')
-    if (body) body.scrollTop = body.scrollHeight
-    await new Promise(r => setTimeout(r, 400))
-    return 'ok'
-  })()`)
-  const shot = await A.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(join(OUT, 'sync-settings.png'), Buffer.from(shot.data, 'base64'))
-  console.log('✓ 截图 smoke/sync-settings.png')
+  // 截图只是辅助产物：Windows 上偶发 captureScreenshot 不回包，超时则跳过，
+  // 避免把已通过断言的整组测试拖成超时失败
+  try {
+    const shot = await Promise.race([
+      (async () => {
+        await A.send('Page.enable')
+        await A.evaluate(`(async () => {
+          const btn = document.querySelector('.sidebar-foot .icon-btn')
+          if (btn) btn.click()
+          await new Promise(r => setTimeout(r, 600))
+          const body = document.querySelector('.settings-sheet .modal-body')
+          if (body) body.scrollTop = body.scrollHeight
+          await new Promise(r => setTimeout(r, 400))
+          return 'ok'
+        })()`)
+        return A.send('Page.captureScreenshot', { format: 'png' })
+      })(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('截图超时')), 15000))
+    ])
+    writeFileSync(join(OUT, 'sync-settings.png'), Buffer.from(shot.data, 'base64'))
+    console.log('✓ 截图 smoke/sync-settings.png')
+  } catch (err) {
+    console.log(`（跳过截图：${err.message}）`)
+  }
 } catch (err) {
   console.error('✗ 测试失败：', err.message)
   failures++
