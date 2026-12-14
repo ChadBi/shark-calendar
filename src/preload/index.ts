@@ -31,6 +31,10 @@ const api: AppApi = {
   deleteTodo: (id) => ipcRenderer.invoke('todos:delete', id),
   reorderTodos: (ids) => ipcRenderer.invoke('todos:reorder', ids),
 
+  addCategory: (input) => ipcRenderer.invoke('categories:add', input),
+  updateCategory: (id, patch) => ipcRenderer.invoke('categories:update', id, patch),
+  deleteCategory: (id) => ipcRenderer.invoke('categories:delete', id),
+
   testNotification: () => ipcRenderer.invoke('reminders:test'),
 
   getUpdateState: () => ipcRenderer.invoke('update:state'),

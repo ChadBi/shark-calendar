@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EventColor } from '../../../shared/types'
-import { EVENT_COLORS } from '../../../shared/defaults'
+import { EVENT_COLORS, colorOf } from '../../../shared/defaults'
 import { durationLabel, format } from '../lib/date'
 import type { EditorDraft } from '../store'
 import { useApp } from '../store'
@@ -33,16 +33,23 @@ export function EventEditor({ draft, onSave, onDelete, onClose }: Props): React.
   const [endStr, setEndStr] = useState(toTimeStr(draft.end))
   const [allDay, setAllDay] = useState(draft.allDay)
   const [color, setColor] = useState<EventColor>(draft.color)
+  const [categoryId, setCategoryId] = useState(draft.categoryId ?? '')
   const [notes, setNotes] = useState(draft.notes ?? '')
   const [repeat, setRepeat] = useState(draft.rrule ?? '')
   const [repeatUntil, setRepeatUntil] = useState(draft.rruleUntil ?? '')
   const titleRef = useRef<HTMLInputElement>(null)
 
   const sources = useApp((s) => s.sources)
+  const categories = useApp((s) => s.categories)
   const hideInstance = useApp((s) => s.hideInstance)
 
   const readOnly = !!draft.readOnly
   const sourceName = draft.sourceId ? sources.find((s) => s.id === draft.sourceId)?.name : undefined
+  const orderedCategories = useMemo(
+    () => [...categories].sort((a, b) => a.order - b.order),
+    [categories]
+  )
+  const selectedCategory = orderedCategories.find((c) => c.id === categoryId)
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -72,6 +79,7 @@ export function EventEditor({ draft, onSave, onDelete, onClose }: Props): React.
       end,
       allDay,
       color,
+      categoryId: categoryId || undefined,
       notes: notes.trim() || undefined,
       // 截止日按本地时间存，避免 toISOString 把日期推到前一天
       rrule: repeat || undefined,
@@ -88,6 +96,7 @@ export function EventEditor({ draft, onSave, onDelete, onClose }: Props): React.
       end,
       allDay,
       color,
+      categoryId: categoryId || undefined,
       notes: notes.trim() || undefined
     })
   }
@@ -205,6 +214,30 @@ export function EventEditor({ draft, onSave, onDelete, onClose }: Props): React.
           )}
 
           <div className="field-row">
+            <span className="field-label">分类</span>
+            <select
+              className="input"
+              style={{ flex: 1 }}
+              value={categoryId}
+              disabled={readOnly}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">未分类</option>
+              {orderedCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {selectedCategory && (
+              <span className="cat-hint">
+                <span className="cat-dot" style={{ background: colorOf(selectedCategory.color).dot }} />
+                颜色跟随分类
+              </span>
+            )}
+          </div>
+
+          <div className="field-row">
             <span className="field-label">全天</span>
             <button
               className={`switch${allDay ? ' on' : ''}`}
@@ -213,21 +246,25 @@ export function EventEditor({ draft, onSave, onDelete, onClose }: Props): React.
               aria-pressed={allDay}
             />
             <span className="spacer" />
-            <span className="field-label" style={{ width: 'auto' }}>
-              颜色
-            </span>
-            <div className="color-row">
-              {EVENT_COLORS.map((c) => (
-                <button
-                  key={c.key}
-                  className={`color-dot${color === c.key ? ' active' : ''}`}
-                  style={{ background: c.dot, color: c.dot }}
-                  onClick={() => setColor(c.key as EventColor)}
-                  disabled={readOnly}
-                  title={c.label}
-                />
-              ))}
-            </div>
+            {!categoryId && (
+              <>
+                <span className="field-label" style={{ width: 'auto' }}>
+                  颜色
+                </span>
+                <div className="color-row">
+                  {EVENT_COLORS.map((c) => (
+                    <button
+                      key={c.key}
+                      className={`color-dot${color === c.key ? ' active' : ''}`}
+                      style={{ background: c.dot, color: c.dot }}
+                      onClick={() => setColor(c.key as EventColor)}
+                      disabled={readOnly}
+                      title={c.label}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           {!readOnly && (

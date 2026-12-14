@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AppData } from '../../shared/types'
-import { DEFAULT_SETTINGS, colorOf } from '../../shared/defaults'
+import { DEFAULT_SETTINGS } from '../../shared/defaults'
+import { colorOfEvent, filterVisibleEvents } from './lib/category'
 import { eventsOnDay, endOfDay, fmtDayLabel, fmtTime, startOfDay } from './lib/date'
 import { expandRecurring } from './lib/recur'
 import { Icon } from './components/Icon'
@@ -25,13 +26,20 @@ export default function Widget(): React.ReactElement {
 
   const settings = data?.settings ?? DEFAULT_SETTINGS
   const events = data?.events ?? []
+  const categories = data?.categories ?? []
   const pendingTodos = (data?.todos ?? []).filter((t) => !t.done).length
+
+  /** 隐藏的分类不进入悬浮窗，和主窗口保持同一套显隐语义 */
+  const visibleEvents = useMemo(
+    () => filterVisibleEvents(events, categories),
+    [events, categories]
+  )
 
   const todays = useMemo(() => {
     const today = new Date()
     // 重复事件在主进程里是一条主记录，悬浮窗要自己展开今天这一场
-    return eventsOnDay(expandRecurring(events, startOfDay(today), endOfDay(today)), today)
-  }, [events])
+    return eventsOnDay(expandRecurring(visibleEvents, startOfDay(today), endOfDay(today)), today)
+  }, [visibleEvents])
 
   const now = Date.now()
   const ongoing = todays.filter(
@@ -95,7 +103,7 @@ export default function Widget(): React.ReactElement {
             )}
 
             {todays.map((ev) => {
-              const c = colorOf(ev.color)
+              const c = colorOfEvent(ev, categories)
               const past = new Date(ev.end).getTime() < now
               const live =
                 new Date(ev.start).getTime() <= now && new Date(ev.end).getTime() > now

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CalendarEvent } from '../../../shared/types'
-import { colorOf } from '../../../shared/defaults'
+import type { CalendarCategory, CalendarEvent } from '../../../shared/types'
+import { colorOfEvent } from '../lib/category'
 import {
   WEEKDAY_LABELS,
   eventsOnDay,
@@ -13,6 +13,7 @@ import { Icon } from './Icon'
 
 interface Props {
   events: CalendarEvent[]
+  categories: CalendarCategory[]
   cursor: Date
   weekStartsOn: 0 | 1
   hour24: boolean
@@ -34,6 +35,7 @@ function defaultStart(day: Date): Date {
 
 export function MonthView({
   events,
+  categories,
   cursor,
   weekStartsOn,
   hour24,
@@ -120,7 +122,7 @@ export function MonthView({
               </div>
 
               {shown.map((ev) => {
-                const c = colorOf(ev.color)
+                const c = colorOfEvent(ev, categories)
                 return (
                   <div
                     key={ev.id}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CalendarEvent } from '../../../shared/types'
-import { colorOf } from '../../../shared/defaults'
+import type { CalendarCategory, CalendarEvent } from '../../../shared/types'
+import { colorOfEvent } from '../lib/category'
 import {
   WEEKDAY_FULL,
   eventsOnDay,
@@ -38,6 +38,7 @@ interface DragState {
 
 interface Props {
   events: CalendarEvent[]
+  categories: CalendarCategory[]
   days: Date[]
   hour24: boolean
   bare?: boolean
@@ -54,6 +55,7 @@ interface Props {
  */
 export function TimeGrid({
   events,
+  categories,
   days,
   hour24,
   bare,
@@ -221,7 +223,7 @@ export function TimeGrid({
               {allDayByDay.map((list, i) => (
                 <div className="allday-cell" key={i}>
                   {list.map((ev) => {
-                    const c = colorOf(ev.color)
+                    const c = colorOfEvent(ev, categories)
                     return (
                       <div
                         key={ev.id}
@@ -296,7 +298,7 @@ export function TimeGrid({
                   // 拖到别的列时，原列不再重复绘制
                   if (isDragged && targetIdx !== di) return null
 
-                  const c = colorOf(slot.event.color)
+                  const c = colorOfEvent(slot.event, categories)
                   const clip = isDragged ? previewClip(day) : null
                   const startMin = clip ? clip.startMin : slot.startMin
                   const endMin = clip ? clip.endMin : slot.endMin
@@ -349,9 +351,9 @@ export function TimeGrid({
                       height: `${((ghost.endMin - ghost.startMin) / TOTAL_MIN) * 100}%`,
                       left: '2px',
                       width: 'calc(100% - 4px)',
-                      background: colorOf(drag.event.color).bg,
-                      color: colorOf(drag.event.color).fg,
-                      borderLeftColor: colorOf(drag.event.color).dot
+                      background: colorOfEvent(drag.event, categories).bg,
+                      color: colorOfEvent(drag.event, categories).fg,
+                      borderLeftColor: colorOfEvent(drag.event, categories).dot
                     }}
                   >
                     <div className="slot-title">{drag.event.title}</div>

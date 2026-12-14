@@ -218,6 +218,162 @@ textarea {
   background: #fff;
 }
 
+/* 分类 */
+
+.link-btn {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--brand);
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.category-item:hover {
+  background: var(--surface-3);
+}
+
+.category-item.off .category-name {
+  color: var(--text-3);
+}
+
+.category-item.off .category-dot {
+  opacity: 0.4;
+}
+
+.category-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.category-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-count {
+  font-size: 10.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.category-eye {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  flex: none;
+}
+
+.category-eye:hover {
+  background: #e7eaf0;
+  color: var(--text);
+}
+
+.category-eye.off {
+  color: #c3c9d3;
+}
+
+.cat-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+  flex: none;
+}
+
+.cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* 设置面板里的分类管理 */
+
+.cat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+}
+
+.cat-form-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cat-swatches {
+  display: flex;
+  gap: 4px;
+}
+
+.cat-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  flex: none;
+}
+
+.cat-swatch.active {
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.cat-manage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cat-manage:last-of-type {
+  border-bottom: none;
+}
+
+.cat-name-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 12.5px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+
+.cat-name-input:focus {
+  background: var(--surface-3);
+}
+
 /* 今日列表 */
 
 .today-item {

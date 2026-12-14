@@ -20,6 +20,7 @@ import { startReminders, showTestNotification } from './reminders'
 import { restoreNormalLayer, sendToBottom } from './desktop-layer'
 import { checkForUpdates, getUpdateState, initUpdater, quitAndInstall } from './updater'
 import type {
+  CalendarCategory,
   CalendarEvent,
   CalendarSource,
   EventColor,
@@ -534,6 +535,34 @@ function registerIpc(): void {
   ipcMain.handle('todos:reorder', (_e, ids: string[]) => {
     store.reorderTodos(ids)
     broadcast()
+  })
+
+  /* ------------------------------------------------------------ 分类 */
+
+  ipcMain.handle('categories:add', (_e, input: { name: string; color?: EventColor }) => {
+    const category = store.addCategory(input)
+    broadcast()
+    return category
+  })
+
+  ipcMain.handle(
+    'categories:update',
+    (
+      _e,
+      id: string,
+      patch: Partial<Pick<CalendarCategory, 'name' | 'color' | 'visible' | 'order'>>
+    ) => {
+      const category = store.updateCategory(id, patch)
+      broadcast()
+      return category
+    }
+  )
+
+  ipcMain.handle('categories:delete', (_e, id: string) => {
+    store.deleteCategory(id)
+    broadcast()
+    // 分类删除会把事件退回未分类，categoryId 参与同步，需要推送
+    scheduleSync()
   })
 
   /* ------------------------------------------------------------ 提醒 */

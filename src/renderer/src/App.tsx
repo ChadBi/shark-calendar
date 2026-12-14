@@ -10,7 +10,7 @@ import { TodoEditor } from './components/TodoEditor'
 import { WelcomeGuide } from './components/WelcomeGuide'
 import { SearchPanel } from './components/SearchPanel'
 import { Icon } from './components/Icon'
-import { colorOf } from '../../shared/defaults'
+import { colorOfEvent, filterVisibleEvents } from './lib/category'
 import type { CalendarEvent, ViewMode } from '../../shared/types'
 import {
   durationLabel,
@@ -36,6 +36,7 @@ export default function App(): React.ReactElement {
   const ready = useApp((s) => s.ready)
   const events = useApp((s) => s.events)
   const todos = useApp((s) => s.todos)
+  const categories = useApp((s) => s.categories)
   const settings = useApp((s) => s.settings)
   const view = useApp((s) => s.view)
   const cursor = useApp((s) => s.cursor)
@@ -63,6 +64,7 @@ export default function App(): React.ReactElement {
   const toggleTodo = useApp((s) => s.toggleTodo)
   const deleteTodo = useApp((s) => s.deleteTodo)
   const updateTodo = useApp((s) => s.updateTodo)
+  const updateCategory = useApp((s) => s.updateCategory)
   const editingTodo = useApp((s) => s.editingTodo)
   const openTodoEditor = useApp((s) => s.openTodoEditor)
   const closeTodoEditor = useApp((s) => s.closeTodoEditor)
@@ -134,8 +136,21 @@ export default function App(): React.ReactElement {
   /** 待办的截止日映射成全天事件，和真实事件一起参与渲染 */
   const todoEvents = useMemo(() => todosAsEvents(todos), [todos])
 
-  /** 未展开的原始集合：侧栏自己按需展开重复事件 */
-  const rawEvents = useMemo(() => [...events, ...todoEvents], [events, todoEvents])
+  /** 各分类的事件条数；隐藏的分类也要能看到数量，所以统计原始 events */
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const e of events) {
+      if (!e.categoryId) continue
+      counts[e.categoryId] = (counts[e.categoryId] ?? 0) + 1
+    }
+    return counts
+  }, [events])
+
+  /** 未展开的原始集合：先按分类显隐过滤，再合并待办伪事件 */
+  const rawEvents = useMemo(
+    () => [...filterVisibleEvents(events, categories), ...todoEvents],
+    [events, todoEvents, categories]
+  )
 
   /** 当前视图的可见时间范围，用于展开重复事件 */
   const viewEvents = useMemo(() => {
@@ -186,6 +201,8 @@ export default function App(): React.ReactElement {
       <Sidebar
         events={rawEvents}
         todos={todos}
+        categories={categories}
+        categoryCounts={categoryCounts}
         cursor={cursor}
         weekStartsOn={settings.weekStartsOn}
         hour24={settings.hour24}
@@ -194,6 +211,7 @@ export default function App(): React.ReactElement {
         onNew={() => openNew()}
         onOpenSettings={() => setSettingsOpen(true)}
         onToggleWidget={() => void window.api.toggleWidget()}
+        onToggleCategory={(id, visible) => void updateCategory(id, { visible })}
         onAddTodo={(title) => void addTodo(title)}
         onToggleTodo={(id, done) => void toggleTodo(id, done)}
         onDeleteTodo={(id) => void deleteTodo(id)}
@@ -250,6 +268,7 @@ export default function App(): React.ReactElement {
           {view === 'month' && (
             <MonthView
               events={viewEvents}
+              categories={categories}
               cursor={cursor}
               weekStartsOn={settings.weekStartsOn}
               hour24={settings.hour24}
@@ -262,6 +281,7 @@ export default function App(): React.ReactElement {
           {view === 'week' && (
             <TimeGrid
               events={viewEvents}
+              categories={categories}
               days={weekDays(cursor, settings.weekStartsOn)}
               hour24={settings.hour24}
               onNew={openNew}
@@ -275,6 +295,7 @@ export default function App(): React.ReactElement {
             <div className="day-layout">
               <TimeGrid
                 events={viewEvents}
+                categories={categories}
                 days={[startOfDay(cursor)]}
                 hour24={settings.hour24}
                 bare
@@ -292,7 +313,7 @@ export default function App(): React.ReactElement {
 
                 <div className="detail-list">
                   {dayEvents.map((ev) => {
-                    const c = colorOf(ev.color)
+                    const c = colorOfEvent(ev, categories)
                     return (
                       <div key={ev.id} className="detail-item" onClick={() => openEdit(ev)}>
                         <div className="detail-time">
